@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Command Center</title>
+<style>
+:root{
+  --bg:#070B14; --panel:#0C1322; --panel2:#101A2E; --line:#1C2942; --line2:#26375A;
+  --text:#E2E8F0; --muted:#8FA0BA; --dim:#5D6F8C;
+  --blue:#2563EB; --cyan:#38BDF8; --red:#DC2626; --rose:#F87171; --amber:#F59E0B;
+  --ok:#38BDF8; --mono:ui-monospace,"Cascadia Code","Consolas",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,"Segoe UI",sans-serif}
+a{color:var(--cyan)}
+code,pre,.mono{font-family:var(--mono)}
+code{background:#0A1020;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12.5px}
+header{position:sticky;top:0;z-index:20;background:rgba(7,11,20,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.hwrap{max-width:1480px;margin:0 auto;padding:10px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.04em;font-size:15px}
+.brand .r{color:var(--rose)} .brand .b{color:var(--cyan)}
+.hmeta{color:var(--muted);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}
+.dot.live{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.dot.err{background:var(--red);box-shadow:0 0 8px var(--red)}
+nav{max-width:1480px;margin:0 auto;padding:0 18px;display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:9px 14px;font:600 13px system-ui;cursor:pointer}
+nav button:hover{color:var(--text)}
+nav button.on{color:var(--text);border-bottom-color:var(--cyan)}
+main{max-width:1480px;margin:0 auto;padding:18px}
+.tab{display:none} .tab.on{display:block}
+h2{font-size:17px;margin:22px 0 10px;letter-spacing:.02em}
+h2:first-child{margin-top:0}
+h2 .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}
+.tag.blue{background:rgba(37,99,235,.2);color:var(--cyan);border:1px solid rgba(56,189,248,.35)}
+.tag.red{background:rgba(220,38,38,.18);color:var(--rose);border:1px solid rgba(248,113,113,.35)}
+h3{font-size:14.5px;margin:0 0 6px}
+.lead{color:var(--muted);margin:-4px 0 14px;max-width:980px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative}
+.card.blue{border-top:3px solid var(--blue)} .card.red{border-top:3px solid var(--red)}
+.big{font:800 34px/1.1 var(--mono)}
+.sub{color:var(--muted);font-size:12.5px}
+.wwx{margin-top:10px;border-top:1px dashed var(--line2);padding-top:8px;font-size:12.5px;color:#C3CEDF}
+.wwx p{margin:3px 0}
+.wwx b{font-size:10.5px;letter-spacing:.08em;color:var(--cyan);margin-right:4px}
+.wwx b.y{color:var(--amber)} .wwx b.n{color:var(--rose)}
+.ring{display:flex;gap:16px;align-items:center}
+.ring svg{flex:none}
+.ringlabel{font:800 26px var(--mono)}
+.state{font:800 12px system-ui;letter-spacing:.1em;padding:3px 9px;border-radius:5px;display:inline-block}
+.st-warm{background:rgba(37,99,235,.22);color:var(--cyan)}
+.st-tail{background:rgba(245,158,11,.2);color:var(--amber);animation:pulse 1.2s infinite}
+.st-cold{background:rgba(220,38,38,.22);color:var(--rose)}
+.st-sharp{background:rgba(37,99,235,.22);color:var(--cyan)}
+.st-heavy{background:rgba(245,158,11,.2);color:var(--amber)}
+.st-rot{background:rgba(220,38,38,.22);color:var(--rose);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.0)}50%{box-shadow:0 0 0 4px rgba(248,113,113,.35);color:var(--rose)}}
+.advice{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:6px;background:var(--panel2);border-left:3px solid var(--cyan)}
+.advice.tail{border-left-color:var(--amber)} .advice.cold,.advice.rot{border-left-color:var(--red)} .advice.heavy{border-left-color:var(--amber)}
+.bar{position:relative;height:18px;background:#0A1020;border:1px solid var(--line2);border-radius:5px;overflow:hidden;margin:10px 0 4px}
+.bar .fill{height:100%;transition:width .6s}
+.bar .mk{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.35)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px;margin-top:6px}
+.kv span:nth-child(odd){color:var(--muted)} .kv span:nth-child(even){font-family:var(--mono);text-align:right}
+.btn{font:700 13px system-ui;border-radius:7px;padding:8px 14px;cursor:pointer;border:1px solid;transition:.15s}
+.btn.blue{background:rgba(37,99,235,.18);border-color:var(--blue);color:#BFE3FF}
+.btn.blue:hover{background:var(--blue);color:#fff}
+.btn.red{background:rgba(220,38,38,.14);border-color:var(--red);color:#FFD0D0}
+.btn.red:hover{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line2);color:var(--muted);padding:5px 10px;font-size:12px}
+.btn.ghost:hover{color:var(--text);border-color:var(--cyan)}
+.btn.armed{background:var(--red)!important;color:#fff!important;animation:pulse 1s infinite}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.act{display:flex;flex-direction:column}
+.act .cmd{font:12px var(--mono);color:var(--cyan);margin:2px 0 6px;word-break:break-all}
+.act.red .cmd{color:var(--rose)}
+.act .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+.last{font-size:11.5px;color:var(--dim)}
+.last.ok{color:var(--cyan)} .last.bad{color:var(--rose)}
+.list{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
+.list li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.list li .t{font-family:var(--mono);word-break:break-all;color:#C9D6EA}
+.list li .n{font-family:var(--mono);color:var(--rose);white-space:nowrap}
+.minibar{height:3px;background:var(--rose);border-radius:2px;margin-top:3px;opacity:.7}
+#console{position:sticky;bottom:0;z-index:15;background:#050810;border-top:2px solid var(--line2)}
+#console .chead{max-width:1480px;margin:0 auto;padding:7px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#console .ctitle{font:800 12px system-ui;letter-spacing:.12em;color:var(--muted)}
+#console .cstat{font:12px var(--mono);color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#console pre{max-width:1480px;margin:0 auto;padding:8px 18px 14px;height:260px;overflow:auto;font-size:12.3px;line-height:1.45;white-space:pre-wrap;word-break:break-word;color:#CFE0F5}
+#console.min pre{display:none}
+.c-ok{color:var(--cyan)} .c-bad{color:var(--rose)} .c-dim{color:var(--dim)} .c-warn{color:var(--amber)}
+.acad h3{font-size:16px}
+.acad .num{font:800 12px var(--mono);color:var(--bg);background:var(--cyan);border-radius:4px;padding:1px 7px;margin-right:8px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:8px}
+.three>div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.three>div>b{display:block;font-size:10.5px;letter-spacing:.1em;margin-bottom:4px}
+.three .w b{color:var(--cyan)} .three .y b{color:var(--amber)} .three .r b{color:var(--rose)}
+.three .r{border-color:rgba(220,38,38,.4)}
+.three ul{margin:4px 0;padding-left:18px} .three li{margin:2px 0}
+.formula{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:8px 0}
+.formula .chip{flex:1;min-width:180px;background:var(--panel2);border:1px solid var(--blue);border-radius:8px;padding:10px}
+.formula .chip b{color:var(--cyan);font:800 12px var(--mono)}
+.formula .arrow{align-self:center;color:var(--cyan);font-weight:800}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.vs .bad{border:1px solid rgba(220,38,38,.45);background:rgba(220,38,38,.06);border-radius:8px;padding:10px 12px}
+.vs .good{border:1px solid rgba(56,189,248,.45);background:rgba(37,99,235,.07);border-radius:8px;padding:10px 12px}
+.vs pre{white-space:pre-wrap;margin:6px 0;font-size:12.3px;color:#D8E4F5}
+.vs .why{font-size:12.3px;color:var(--muted)}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px;letter-spacing:.04em}
+input[type=text],textarea{width:100%;background:#0A1020;border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:8px 10px;font:13px var(--mono)}
+textarea{min-height:68px;resize:vertical}
+input:focus,textarea:focus{outline:0;border-color:var(--cyan)}
+.out{background:#050810;border:1px solid var(--line2);border-radius:8px;padding:12px;white-space:pre-wrap;font:12.5px var(--mono);min-height:150px;color:#D8E4F5}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--blue);width:16px;height:16px}
+.ready{margin-top:10px;font-weight:800;padding:8px 10px;border-radius:6px}
+.prompt pre{background:#050810;border:1px solid var(--line2);border-radius:8px;padding:10px;white-space:pre-wrap;font-size:12.3px;max-height:300px;overflow:auto;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{text-align:left;color:var(--muted);font-size:11px;letter-spacing:.08em;padding:7px 8px;border-bottom:1px solid var(--line2)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.pill{font:800 11px system-ui;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:rgba(37,99,235,.22);color:var(--cyan)} .pill.bad{background:rgba(220,38,38,.22);color:var(--rose)} .pill.warn{background:rgba(245,158,11,.2);color:var(--amber)} .pill.info{background:#1A2540;color:var(--muted)}
+.wf{width:100%;height:260px;display:block;background:#050810;border:1px solid var(--line2);border-radius:8px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin:8px 0;flex-wrap:wrap;align-items:center}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{color:var(--dim);font-style:italic}
+.toast{position:fixed;right:18px;top:70px;background:var(--blue);color:#fff;padding:8px 14px;border-radius:7px;font-weight:700;z-index:50;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.tiers{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:12px;margin-top:10px}
+.tier{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.tier h4{margin:0 0 6px;font:800 12px system-ui;letter-spacing:.1em}
+.tier.opus{border-top:3px solid #A78BFA} .tier.opus h4{color:#C4B5FD}
+.tier.sonnet{border-top:3px solid var(--blue)} .tier.sonnet h4{color:var(--cyan)}
+.tier.haiku{border-top:3px solid #34D399} .tier.haiku h4{color:#6EE7B7}
+.agent{border:1px solid var(--line2);border-radius:7px;padding:8px 10px;margin-top:8px;font-size:12.5px}
+.agent.missing{opacity:.45;border-style:dashed}
+.agent .an{font:700 13px var(--mono)}
+.agent .at{font:11.5px var(--mono);color:var(--muted);margin:2px 0}
+.flow{font:12.5px var(--mono);color:var(--muted);background:#050810;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin-top:10px;white-space:pre-wrap}
+.flow b{color:var(--text)}
+td .cmdline{font:11.5px var(--mono);color:var(--cyan);word-break:break-all}
+@media (max-width:1000px){.tiers{grid-template-columns:1fr}}
+@media (max-width:760px){.vs{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="brand"><span class="r">RED</span> &amp; <span class="b">BLUE</span> · CLAUDE CODE COMMAND CENTER <span class="sub" id="hProject"></span></div>
+    <div class="hmeta">
+      <span><span class="dot" id="liveDot"></span><span id="liveTxt">connecting...</span></span>
+      <span id="hModel"></span><span id="hSession"></span><span id="hGit"></span>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-t="t1" class="on">1 · Command Deck</button>
+    <button data-t="t2">2 · Mastery Guide</button>
+    <button data-t="t3">3 · Prompt Studio</button>
+    <button data-t="t4">4 · Power Prompts &amp; Templates</button>
+    <button data-t="t5">5 · Waterfall &amp; Inspector</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============================================================ TAB 1 -->
+<section class="tab on" id="t1">
+  <div class="advice cold" id="selfWatch" style="display:none;margin-bottom:12px">This is watching the Command Center's own folder. Start it from your project folder, or pass <code>--project PATH</code>.</div>
+  <h2>Live HUD</h2>
+  <p class="lead">Read from this project's Claude Code logs every 4 seconds. Nothing here costs Claude tokens. <span id="logHint" style="color:var(--amber)"></span></p>
+  <div class="grid g4">
+    <div class="card">
+      <h3>Cache Tail Countdown</h3>
+      <div class="ring">
+        <svg width="132" height="132" viewBox="0 0 132 132">
+          <circle cx="66" cy="66" r="56" fill="none" stroke="#132038" stroke-width="11"/>
+          <circle id="ringArc" cx="66" cy="66" r="56" fill="none" stroke="#38BDF8" stroke-width="11" stroke-linecap="round"
+                  transform="rotate(-90 66 66)" stroke-dasharray="351.86" stroke-dashoffset="0"/>
+          <text id="ringTxt" x="66" y="70" text-anchor="middle" fill="#E2E8F0" font-family="Consolas,monospace" font-size="22" font-weight="800">--:--</text>
+          <text id="ringSub" x="66" y="90" text-anchor="middle" fill="#8FA0BA" font-size="10.5">remaining</text>
+        </svg>
+        <div>
+          <span class="state" id="tailState">...</span>
+          <div class="sub" style="margin-top:6px">TTL detected: <b id="ttlLbl" class="mono">?</b></div>
+          <div class="sub" id="ttlSrc"></div>
+          <div class="sub">Last turn: <span id="lastTurn" class="mono">-</span></div>
+        </div>
+      </div>
+      <div class="advice" id="tailAdvice">Waiting for telemetry...</div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>A countdown to when your cached conversation prefix expires. Every prompt that reuses the cache resets the clock. The length (5 minutes or 1 hour) is read from your own logs, not assumed.</p>
+        <p><b class="y">WHY IT MATTERS</b>While the cache is warm, the whole conversation is re-read at 10% of the input price and replies start faster. Once it expires, the next prompt pays again to write the full prefix.</p>
+        <p><b class="n">WHEN TO USE IT</b>Blue: keep going. Amber: send your next prompt now, or wrap up on purpose. Red: you've already paid the reset, so it's a good moment to <code>/clear</code> and switch tasks.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Context Window Health</h3>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big" id="ctxPct">--%</div><span class="state" id="ctxZone">...</span></div>
+      <div class="bar"><div class="fill" id="ctxFill" style="width:0"></div><div class="mk" style="left:50%"></div><div class="mk" style="left:70%"></div></div>
+      <div class="scale"><span>0</span><span>50% heavy</span><span>70% rot</span><span id="ctxMax">200k</span></div>
+      <div class="sub mono" id="ctxTok" style="margin-top:4px">-</div>
+      <div class="sub" id="ctxSrc"></div>
+      <div class="advice" id="ctxAdvice">Waiting for telemetry...</div>
+      <div style="margin-top:8px"><button class="btn red" data-run="handoff" id="ctxHandoff" style="display:none">Generate Clean Handoff</button></div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>How full the model's working memory was on the last turn (uncached input + cache reads + cache writes), measured against the real window size of the model in use.</p>
+        <p><b class="y">WHY IT MATTERS</b>As stale tool output and dead ends pile up, instructions get followed less closely and files get misremembered ("context rot").</p>
+        <p><b class="n">WHEN TO USE IT</b>Blue: work normally. Amber: send searches and logs to subagents. Red: Generate Handoff, then <code>/clear</code>, then paste the handoff.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Cache Hit Ratio</h3>
+      <div style="display:flex;gap:22px;align-items:baseline">
+        <div><div class="big" id="hitSess" style="color:var(--cyan)">--%</div><div class="sub">this session</div></div>
+        <div><div class="big" id="hitAll" style="font-size:24px">--%</div><div class="sub">all sessions</div></div>
+      </div>
+      <div class="kv" id="cacheKv"></div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b><code>cache_read / (input + cache_read + cache_write)</code>. "Net saved" counts cache reads at 90% off, minus the write surcharge (+25% for 5-minute writes, +100% for 1-hour writes).</p>
+        <p><b class="y">WHY IT MATTERS</b>Above 90% means you mostly pay for new work. A falling ratio means something keeps breaking your cached prefix.</p>
+        <p><b class="n">WHEN TO USE IT</b>After a slow or expensive session. If it's below 80%, find the red spikes in the Tab 5 waterfall.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Active Skills / Agents / MCP</h3>
+      <div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap">
+        <div><div class="big" id="cntSkills">-</div><div class="sub">commands &amp; skills</div></div>
+        <div><div class="big" id="cntAgents" style="font-size:24px">-</div><div class="sub">agents</div></div>
+        <div><div class="big" id="cntMcp" style="font-size:24px">-</div><div class="sub">MCP servers</div></div>
+        <div><div class="big" id="cntPlug" style="font-size:24px">-</div><div class="sub">plugins</div></div>
+      </div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>Slash commands, skills and subagents you can use right now (project and global), plus the MCP servers and plugins that load into every session.</p>
+        <p><b class="y">WHY IT MATTERS</b>Skills and agents cost almost nothing until you use them. MCP servers and plugins add tool descriptions to the start of every request.</p>
+        <p><b class="n">WHEN TO USE IT</b>If the MCP or plugin counts keep growing, check Tab 5 and turn off what you haven't used recently.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Top Token-Eating Tool Calls (this session)</h3>
+      <ul class="list" id="topTools"><li class="empty">waiting...</li></ul>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>The file reads, shell outputs and searches whose results took up the most context in the current session (estimated as characters ÷ 4).</p>
+        <p><b class="y">WHY IT MATTERS</b>Every one of these stays in context and is re-read on every later turn until you <code>/clear</code>.</p>
+        <p><b class="n">WHEN TO USE IT</b>If build output, dependencies or lock files show up here, click Deploy Read-Deny Rules. If big logs show up, run that kind of work in a subagent next time.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Token Ledger (this session)</h3>
+      <div class="kv" id="ledger"></div>
+      <div class="sub" id="lastPrompt" style="margin-top:8px"></div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>Raw API token counts for this session, subagents included: uncached input, cache reads (0.1× price), cache writes (1.25× or 2×) and output.</p>
+        <p><b class="y">WHY IT MATTERS</b>Output tokens and cache writes are the expensive lines. A healthy session has huge reads, small writes and almost no uncached input.</p>
+        <p><b class="n">WHEN TO USE IT</b>If writes start catching up with reads, you're paying for repeated cache rebuilds. Batch your prompts and don't switch models mid-session.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Orchestration &amp; Model Tiering <span class="tag blue">OPUS BRAIN → SONNET BUILDERS → HAIKU SCOUTS</span></h2>
+  <div class="card">
+    <div class="sub" id="rosterStatus">Reading .claude/agents/...</div>
+    <div class="tiers">
+      <div class="tier opus"><h4>OPUS · BRAIN</h4><div class="sub">Main session (orchestrator) and architect.</div><div id="tierOpus"></div></div>
+      <div class="tier sonnet"><h4>SONNET · BUILDERS / AUDITORS</h4><div class="sub">Bounded implementation and read-only review.</div><div id="tierSonnet"></div></div>
+      <div class="tier haiku"><h4>HAIKU · SCOUTS</h4><div class="sub">Find things and condense logs, cheaply.</div><div id="tierHaiku"></div></div>
+    </div>
+    <div class="wwx">
+      <p><b>WHAT IT IS</b>The subagents in <code>.claude/agents/</code> (project and global), grouped by the model each one runs on. The optional templates add four of them: <code>opus-architect</code>, <code>sonnet-coder</code>, <code>sonnet-auditor</code> and <code>haiku-scout</code>.</p>
+      <p><b class="y">WHY IT MATTERS</b>Your most capable model should spend its tokens on decisions, not on reading long logs or writing boilerplate. Subagents do that work in their own throwaway contexts and return short reports.</p>
+      <p><b class="n">WHEN TO USE IT</b>Install the templates once (Blue Deck), then start a new Claude Code session and check with <code>/agents</code>. Delegate any job that is mostly reading or routine writing.</p>
+    </div>
+  </div>
+
+  <h2>PRD &amp; 1-Task Worker Dispatcher <span class="tag blue">ONE PRD = ONE FRESH SESSION</span></h2>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <div class="sub" id="prdNote">Reading specs/prds/...</div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="sub">Copy commands for:</span>
+        <button class="btn ghost" data-shell="cmd">CMD</button><button class="btn ghost" data-shell="ps">PowerShell</button><button class="btn ghost" data-shell="sh">bash/zsh</button></div>
+    </div>
+    <table><thead><tr><th style="width:24%">PRD</th><th>OBJECTIVE · VERIFICATION</th><th style="width:31%">LAUNCH</th></tr></thead><tbody id="prds"></tbody></table>
+    <div class="flow"><b>/draft-prd &lt;feature&gt;</b> (writes specs/prds/PRD_NNN.md)  →  <b>Run as Sonnet / Gemini worker</b> (fresh session reads CLAUDE.md + one PRD, implements, verifies, commits, exits)  →  <b>/audit-diff</b> (auditor VERDICT)  →  Merge &amp; Cleanup</div>
+    <div class="wwx">
+      <p><b>WHAT IT IS</b>Every <code>specs/prds/PRD_NNN_*.md</code> in this project, found automatically. Each row has copy-ready launch lines for a Sonnet worker (<code>claude --model sonnet "..."</code>) or a Gemini CLI worker (<code>gemini -p "..."</code>), a button that creates a dedicated git worktree, and Merge &amp; Cleanup for when the worker is done.</p>
+      <p><b class="y">WHY IT MATTERS</b>Each worker starts empty and reads only <code>CLAUDE.md</code>, one PRD and the files that PRD lists, usually well under 30k tokens. There's no chat history to rot, the cost is a fraction of a long session, and you can run several in parallel.</p>
+      <p><b class="n">WHEN TO USE IT</b>For any PRD marked <code>Status: READY</code>: spawn its worktree, paste a launch line into a new terminal, then audit and merge. Commit PRDs first; a worktree only contains committed files.</p>
+    </div>
+  </div>
+
+  <h2>Blue Deck <span class="tag blue">BUILD · VERIFY · SCAFFOLD</span><span class="tag blue">0 Claude tokens</span></h2>
+  <p class="lead">Commands are chosen from what this project contains (<span id="stacks">...</span>) and run inside it. Only one action runs at a time.</p>
+  <div class="grid g3" id="blueDeck"></div>
+  <h2>Red Deck <span class="tag red">CLEAN · PRUNE · DEFEND CONTEXT</span></h2>
+  <p class="lead">Every action here shows what it will do first, and needs a second click within 8 seconds.</p>
+  <div class="grid g3" id="redDeck"></div>
+</section>
+
+<!-- ============================================================ TAB 2 -->
+<section class="tab acad" id="t2">
+  <h2>Mastery Guide</h2>
+  <p class="lead">The mechanics behind cost, speed and answer quality in Claude Code, explained plainly. Live values from your own logs are in <span style="color:var(--cyan)">blue</span>.</p>
+  <div class="grid" id="academy"></div>
+</section>
+
+<!-- ============================================================ TAB 3 -->
+<section class="tab" id="t3">
+  <h2>Prompt Clarity Studio</h2>
+  <div class="card">
+    <h3>The 4-Part Precision Prompt</h3>
+    <div class="formula">
+      <div class="chip"><b>1 · TARGET</b><br>The exact file, module or function: <code>src/api/users.ts</code>, not "the API".</div><div class="arrow">→</div>
+      <div class="chip"><b>2 · EXACT GOAL</b><br>One measurable outcome: "p95 under 120 ms", not "faster".</div><div class="arrow">→</div>
+      <div class="chip"><b>3 · HARD CONSTRAINTS</b><br>What must not change: public API, schema, dependencies, behaviour.</div><div class="arrow">→</div>
+      <div class="chip"><b>4 · PROOF OF DONE</b><br>The command whose output proves it: <code>npm test -- users</code>.</div>
+    </div>
+    <div class="wwx">
+      <p><b>WHAT IT IS</b>A fixed four-slot shape for any prompt that asks for a code change.</p>
+      <p><b class="y">WHY IT MATTERS</b>The model fills every gap with a guess. A named target saves searching, a measurable goal says when to stop, constraints prevent "helpful" rewrites, and a proof command prevents unverified "done".</p>
+      <p><b class="n">WHEN TO USE IT</b>Every prompt that changes code. Skip it only for quick questions.</p>
+    </div>
+  </div>
+  <h2>Vague vs. Precise: 5 Transformations</h2>
+  <div id="vsList"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card blue">
+      <h3>4-Box Prompt Structurer</h3>
+      <label>1 · TARGET FILE / MODULE</label><input type="text" id="pTarget" placeholder="src/api/users.ts (getUsers handler)">
+      <label>2 · EXACT GOAL</label><textarea id="pGoal" placeholder="Paginate GET /users (cursor-based, 50 per page)."></textarea>
+      <label>3 · HARD CONSTRAINTS (one per line)</label><textarea id="pCons" placeholder="Response shape stays backward compatible&#10;No new dependencies&#10;Keep the existing auth middleware"></textarea>
+      <label>4 · VERIFICATION COMMAND</label><input type="text" id="pProof" placeholder="npm test -- users">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pPlan"> Ask for a plan before edits</label>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>A form that assembles the four parts into one tidy prompt.</p>
+        <p><b class="y">WHY IT MATTERS</b>Filling the boxes makes you decide what you want before the model has to guess it.</p>
+        <p><b class="n">WHEN TO USE IT</b>Any task bigger than a one-line fix, and whenever a previous attempt missed.</p>
+      </div>
+    </div>
+    <div class="card blue">
+      <h3>Formatted Prompt</h3>
+      <div class="out" id="pOut"></div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn blue" id="pCopy">Copy Prompt</button><button class="btn ghost" id="pClear">Clear</button></div>
+      <h3 style="margin-top:18px">Pre-Flight Checklist</h3>
+      <div id="preflight"></div>
+      <div class="ready" id="pfReady"></div>
+      <div class="wwx">
+        <p><b>WHAT IT IS</b>Four checks before you press Enter; the first three tick themselves from the form.</p>
+        <p><b class="y">WHY IT MATTERS</b>Each skipped item is a guess the model has to make, and a wrong guess costs a whole extra round.</p>
+        <p><b class="n">WHEN TO USE IT</b>Every time, before sending.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ TAB 4 -->
+<section class="tab" id="t4">
+  <h2>Copy-Paste Power Prompts</h2>
+  <div class="grid g2" id="powerPrompts"></div>
+  <h2>Workflow Templates <span class="tag blue">templates/ → your project</span></h2>
+  <p class="lead">Optional files you can copy into any repository, by hand or with <b>Install Workflow Templates</b> (never overwrites). Missing in this project: <b id="tmplMissing">?</b></p>
+  <div class="grid g2" id="templates"></div>
+</section>
+
+<!-- ============================================================ TAB 5 -->
+<section class="tab" id="t5">
+  <h2>Session Waterfall</h2>
+  <div class="card">
+    <div class="legend">
+      <span><span class="sw" style="background:#2563EB"></span>Cache reads (0.1×)</span>
+      <span><span class="sw" style="background:#DC2626"></span>Cache writes (1.25× / 2×)</span>
+      <span><span class="sw" style="background:#F59E0B"></span>Uncached input</span>
+      <span style="margin-left:auto">Scale: <button class="btn ghost" id="wfLin">linear</button> <button class="btn ghost" id="wfLog">log</button></span>
+    </div>
+    <svg class="wf" id="wf" preserveAspectRatio="none"></svg>
+    <div class="sub" id="wfInfo" style="margin-top:6px"></div>
+    <h3 style="margin-top:14px">Cache rebuild events</h3>
+    <ul class="list" id="rebuilds"></ul>
+    <div class="wwx">
+      <p><b>WHAT IT IS</b>One bar per API turn in the current session. Blue is context re-read from cache; red is context written to cache, either for the first time or again after it expired.</p>
+      <p><b class="y">WHY IT MATTERS</b>A healthy session is a tall blue wall with thin red tips. A big red bar means the cache was rebuilt: after an idle gap longer than the TTL, a model switch, or a change to tools or MCP.</p>
+      <p><b class="n">WHEN TO USE IT</b>When a session felt slow or expensive. Check the idle gap listed for each rebuild event, then batch prompts more tightly next time.</p>
+    </div>
+  </div>
+  <h2>Hygiene Inspector</h2>
+  <div class="card">
+    <table><thead><tr><th style="width:22%">CHECK</th><th style="width:11%">STATUS</th><th>DETAIL</th><th style="width:16%">FIX</th></tr></thead><tbody id="inspect"></tbody></table>
+    <div class="wwx">
+      <p><b>WHAT IT IS</b>A live check of everything around your code that affects how Claude works in this repository.</p>
+      <p><b class="y">WHY IT MATTERS</b>A bloated CLAUDE.md, missing deny rules or leftover worktrees quietly waste tokens or confuse later sessions.</p>
+      <p><b class="n">WHEN TO USE IT</b>At the start of a work day and before every <code>/clear</code>. Anything red has a fix button.</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Skills &amp; Slash Commands</h3><table><thead><tr><th>NAME</th><th>SCOPE</th><th>DESCRIPTION</th></tr></thead><tbody id="skillTbl"></tbody></table></div>
+    <div class="card"><h3>MCP Servers &amp; Plugins (names only)</h3><table><thead><tr><th>NAME</th><th>SCOPE</th><th>TRANSPORT</th></tr></thead><tbody id="mcpTbl"></tbody></table><div class="sub" id="mcpNotes" style="margin-top:6px"></div>
+      <div class="wwx"><p><b>WHAT IT IS</b>MCP servers from <code>.mcp.json</code> and <code>~/.claude.json</code> (global, plus this project's entry only), and enabled plugins. Only names and transport types are shown; commands, URLs, headers and env values are never read out.</p><p><b class="y">WHY IT MATTERS</b>Each server adds tool definitions to every request, and toggling one mid-session invalidates the cache.</p><p><b class="n">WHEN TO USE IT</b>Before a long session: turn off what you won't use in it.</p></div></div>
+  </div>
+</section>
+</main>
+
+<div id="console">
+  <div class="chead">
+    <span class="ctitle">▌CONSOLE</span>
+    <span class="cstat" id="cStat">idle</span>
+    <button class="btn ghost" id="cCopy">Copy Output</button>
+    <button class="btn ghost" id="cClear">Clear</button>
+    <button class="btn ghost" id="cMin">Minimise</button>
+  </div>
+  <pre id="cOut"><span class="c-dim">Click any Blue or Red action. Exit code, duration and full stdout/stderr appear here.</span></pre>
+</div>
+<div class="toast" id="toast">Copied</div>
+<script>
+"use strict";
+const TOKEN = "__CCC_TOKEN__";
+const BOOT = "__CCC_BOOT__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n ?? 0).toLocaleString("en-US");
+const kfmt = n => n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : String(n);
+const wwx = (w, y, n) => `<div class="wwx"><p><b>WHAT IT IS</b>${w}</p><p><b class="y">WHY IT MATTERS</b>${y}</p><p><b class="n">WHEN TO USE IT</b>${n}</p></div>`;
+const pill = (k, t) => `<span class="pill ${k}">${esc(t)}</span>`;
+let TEL = null, AUD = null, META = null, OFFSET = 0, LAST_OUT = "", WF_LOG = false, BUSY = false, busyTimer = null;
+const ARMED = {};
+const ACT = {};
+
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1300); }
+async function copy(text, quiet){
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch { ok = false; } ta.remove(); }
+  if (ok) toast(quiet ? "Handoff copied to clipboard" : "Copied to clipboard"); else if (!quiet) toast("Copy blocked: select the text manually");
+  return ok;
+}
+
+/* tabs */
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === b.dataset.t));
+  location.hash = b.dataset.t;
+  if (b.dataset.t === "t5") drawWaterfall();
+});
+if (location.hash) { const b = document.querySelector(`#tabs button[data-t="${location.hash.slice(1)}"]`); if (b) b.click(); }
+
+/* actions */
+function actionCard(a){
+  return `<div class="card act ${a.deck}"><h3>${esc(a.title)}${a.confirm ? " " + pill("bad", "2-click") : ""}</h3>
+    <div class="cmd">$ ${esc(a.cmd)}</div>${wwx(esc(a.what), esc(a.why), esc(a.when))}
+    <div class="row"><span class="last" id="last-${esc(a.id)}">never run</span><button class="btn ${a.deck}" data-run="${esc(a.id)}">${a.deck === "blue" ? "Run" : "Execute"}</button></div></div>`;
+}
+document.addEventListener("click", e => {
+  const r = e.target.closest("[data-run]"); if (r) return runAction(r.dataset.run, r);
+  const c = e.target.closest("[data-copy]"); if (c) return copy(document.getElementById(c.dataset.copy).textContent);
+  const s = e.target.closest("[data-shell]"); if (s) return setShell(s.dataset.shell);
+});
+function setBusy(on, label){
+  BUSY = on; document.querySelectorAll("[data-run]").forEach(b => b.disabled = on); clearInterval(busyTimer);
+  if (on) { const t0 = Date.now(); busyTimer = setInterval(() => { $("#cStat").textContent = `▶ running ${label} ... ${((Date.now()-t0)/1000).toFixed(0)}s`; }, 250); }
+}
+async function runAction(id, btn){
+  if (BUSY) return;
+  const arg = (btn && btn.dataset.arg) || "", key = arg ? `${id}:${arg}` : id;
+  const sel = arg ? `[data-run="${id}"][data-arg="${CSS.escape(arg)}"]` : `[data-run="${id}"]:not([data-arg])`;
+  const base = ACT[id] || {title: id, cmd: id};
+  const title = arg ? `${base.title} (${arg})` : base.title;
+  const confirm = !!(ARMED[key] && Date.now() < ARMED[key]);
+  setBusy(true, base.cmd || id);
+  logLine(`\n<span class="c-dim">${new Date().toLocaleTimeString()}</span> <b>▶ ${esc(title)}</b>${confirm ? ' <span class="c-warn">(confirmed)</span>' : ""}\n`);
+  let r;
+  try {
+    const res = await fetch("/api/action", {method:"POST", headers:{"Content-Type":"application/json","X-CCC-Token":TOKEN}, body: JSON.stringify({action:id, confirm, arg})});
+    r = await res.json();
+    if (!res.ok || !r.ok) throw new Error(r.error || `HTTP ${res.status}`);
+  } catch (err) { setBusy(false); $("#cStat").textContent = "error"; logLine(`<span class="c-bad">✖ ${esc(err.message)}</span>\n`); return; }
+  setBusy(false);
+  if (r.needs_confirm) {
+    ARMED[key] = Date.now() + 8000;
+    document.querySelectorAll(sel).forEach(x => { x.classList.add("armed"); x.dataset.orig = x.dataset.orig || x.textContent; x.textContent = "⚠ Click again to confirm"; });
+    setTimeout(() => document.querySelectorAll(sel).forEach(x => { x.classList.remove("armed"); if (x.dataset.orig) x.textContent = x.dataset.orig; }), 8000);
+    logLine(`<span class="c-warn">${esc(r.stdout)}</span>\n<span class="c-warn">→ Click the same button again within 8 s to confirm.</span>\n`);
+    $("#cStat").textContent = `${title}: waiting for confirmation`; LAST_OUT = r.stdout; return;
+  }
+  delete ARMED[key];
+  const ok = r.exit_code === 0;
+  $("#cStat").innerHTML = `<span class="${ok?"c-ok":"c-bad"}">${ok?"✔":"✖"} ${esc(title)}</span> · exit ${r.exit_code} · ${fmt(r.duration_ms)} ms · ${esc(r.summary||"")}`;
+  let body = r.stdout ? esc(r.stdout) : "";
+  if (r.stderr) body += (body ? "\n" : "") + `<span class="c-dim">--- stderr ---</span>\n` + esc(r.stderr);
+  logLine(`<span class="c-dim">$ ${esc(r.command)}</span>\n${body}\n<span class="${ok?"c-ok":"c-bad"}">■ exit ${r.exit_code} · ${fmt(r.duration_ms)} ms · ${esc(r.summary||"")}</span>${r.truncated ? ' <span class="c-warn">(truncated)</span>' : ""}\n`);
+  LAST_OUT = (r.stdout || "") + (r.stderr ? "\n--- stderr ---\n" + r.stderr : "");
+  if (id === "handoff") { LAST_OUT = r.stdout; copy(r.stdout, true); }
+  loadAudit();
+}
+function logLine(html){
+  const pre = $("#cOut");
+  if (pre.dataset.fresh !== "1") { pre.innerHTML = ""; pre.dataset.fresh = "1"; }
+  pre.insertAdjacentHTML("beforeend", html);
+  while (pre.childNodes.length > 6000) pre.removeChild(pre.firstChild);
+  pre.scrollTop = pre.scrollHeight; $("#console").classList.remove("min");
+}
+$("#cCopy").onclick = () => copy(LAST_OUT || $("#cOut").innerText);
+$("#cClear").onclick = () => { $("#cOut").innerHTML = ""; LAST_OUT = ""; $("#cStat").textContent = "idle"; };
+$("#cMin").onclick = () => $("#console").classList.toggle("min");
+
+/* data loading */
+async function loadMeta(){
+  try {
+    META = await (await fetch("/api/meta")).json();
+    META.actions.forEach(a => ACT[a.id] = a);
+    ACT.spawn_prd_worktree = {title: "Spawn PRD Worktree", cmd: "git worktree add"};
+    ACT.merge_worker = {title: "Merge & Cleanup", cmd: "git merge --no-ff + worktree remove", confirm: true};
+    $("#hProject").textContent = "/ " + META.project;
+    document.title = `Claude Command Center · ${META.project}`;
+    $("#stacks").textContent = META.stacks.length ? META.stacks.join(", ") : "no build system detected; git and workflow actions only";
+    $("#selfWatch").style.display = META.self_watch ? "block" : "none";
+    $("#blueDeck").innerHTML = META.actions.filter(a => a.deck === "blue").map(actionCard).join("") || `<div class="empty">No build commands detected.</div>`;
+    $("#redDeck").innerHTML = META.actions.filter(a => a.deck === "red").map(actionCard).join("");
+    if (!localStorage.getItem("ccc-shell")) setShell(META.os === "Windows" ? "cmd" : "sh");
+  } catch (e) {}
+}
+async function loadTel(){
+  try {
+    TEL = await (await fetch("/api/telemetry")).json();
+    if (TEL.boot && TEL.boot !== BOOT && !BUSY) { location.reload(); return; }
+    OFFSET = TEL.now_epoch - Date.now()/1000;
+    $("#liveDot").className = "dot live"; $("#liveTxt").textContent = "live · " + TEL.generated_at.slice(11);
+    renderTel();
+  } catch (e) { $("#liveDot").className = "dot err"; $("#liveTxt").textContent = "server offline"; }
+}
+async function loadAudit(){ try { AUD = await (await fetch("/api/audit")).json(); renderAudit(); } catch (e) {} }
+
+function renderTel(){
+  const t = TEL, s = t.session;
+  $("#logHint").textContent = t.log_hint || "";
+  $("#hModel").textContent = s ? "model: " + s.model : "";
+  $("#hSession").textContent = s ? `session ${s.id.slice(0,8)} · ${s.totals.turns} turns · ${s.prompts} prompts` : "no session logs yet";
+  if (!s) { $("#tailAdvice").textContent = "No Claude Code session found for this project yet."; $("#ctxAdvice").textContent = "Waiting for the first session."; return; }
+  const c = t.context;
+  $("#ctxPct").textContent = c.pct.toFixed(1) + "%"; $("#ctxFill").style.width = Math.min(c.pct, 100) + "%";
+  const zc = {sharp:["SHARP ZONE","#2563EB","Peak reasoning: instructions are followed cleanly. Keep working."],
+              heavy:["HEAVY ZONE","#F59E0B","Context is getting dense. Send searches, logs and doc lookups to subagents."],
+              rot:["CONTEXT ROT RISK","#DC2626","Reasoning is getting worse. Generate a handoff, run /clear, then paste it."]}[c.zone];
+  $("#ctxZone").textContent = zc[0]; $("#ctxZone").className = "state st-" + c.zone; $("#ctxFill").style.background = zc[1];
+  $("#ctxAdvice").textContent = zc[2]; $("#ctxAdvice").className = "advice " + c.zone;
+  $("#ctxHandoff").style.display = c.zone === "sharp" ? "none" : "inline-block";
+  $("#ctxMax").textContent = kfmt(c.window);
+  $("#ctxTok").textContent = `${fmt(c.tokens)} / ${fmt(c.window)} tokens · peak ${fmt(c.max_seen)}`;
+  $("#ctxSrc").textContent = "Window: " + c.window_source;
+  const st = s.totals, at = t.alltime;
+  $("#hitSess").textContent = st.hit_ratio.toFixed(1) + "%"; $("#hitAll").textContent = at.hit_ratio.toFixed(1) + "%";
+  $("#cacheKv").innerHTML = `<span>cached tokens reused (session)</span><span>${fmt(st.read)}</span><span>cached tokens reused (all)</span><span>${fmt(at.read)}</span>
+    <span>net full-price tokens saved (all)</span><span>${fmt(at.net_saved)}</span><span>sessions / transcript files</span><span>${at.sessions} / ${at.files}</span>`;
+  $("#ledger").innerHTML = `<span>uncached input</span><span>${fmt(st.input)}</span><span style="color:var(--cyan)">cache reads (0.1×)</span><span>${fmt(st.read)}</span>
+    <span style="color:var(--rose)">cache writes, 5-min (1.25×)</span><span>${fmt(st.w5m)}</span><span style="color:var(--rose)">cache writes, 1-hour (2×)</span><span>${fmt(st.w1h)}</span>
+    <span>output</span><span>${fmt(st.out)}</span><span>API turns (incl. ${s.subagent_files} subagent file(s))</span><span>${fmt(st.turns)}</span>`;
+  $("#lastPrompt").innerHTML = s.last_prompt ? `Last prompt: <i>${esc(s.last_prompt.slice(0,220))}${s.last_prompt.length > 220 ? "..." : ""}</i>` : "";
+  const tt = t.top_tools || [], mx = Math.max(1, ...tt.map(x => x.tokens));
+  $("#topTools").innerHTML = tt.length ? tt.map(x => `<li><div>${pill("info", x.tool)} <span class="t">${esc(x.target || "(no target)")}</span>${x.calls > 1 ? ` <span class="sub">×${x.calls}</span>` : ""}<div class="minibar" style="width:${(100*x.tokens/mx).toFixed(1)}%"></div></div><span class="n">≈${kfmt(x.tokens)} tok</span></li>`).join("")
+                                       : `<li class="empty">No tool results in this session yet.</li>`;
+  document.querySelectorAll("[data-k=ttl]").forEach(e => e.textContent = t.cache.ttl >= 3600 ? "1 hour" : "5 minutes");
+  document.querySelectorAll("[data-k=win]").forEach(e => e.textContent = kfmt(c.window) + " tokens");
+  document.querySelectorAll("[data-k=hit]").forEach(e => e.textContent = st.hit_ratio.toFixed(1) + "%");
+  $("#ttlLbl").textContent = t.cache.ttl >= 3600 ? "1 hour (3600 s)" : "5 min (300 s)"; $("#ttlSrc").textContent = t.cache.ttl_source;
+  if (document.querySelector("#t5.on")) drawWaterfall();
+  tick();
+}
+function tick(){
+  if (!TEL || !TEL.cache || !TEL.cache.last_turn_epoch) return;
+  const ttl = TEL.cache.ttl, elapsed = Math.max(0, Date.now()/1000 + OFFSET - TEL.cache.last_turn_epoch);
+  const remain = Math.max(0, ttl - elapsed), human = v => v >= 120 ? Math.ceil(v/60) + " min" : Math.ceil(v) + " s";
+  $("#ringArc").setAttribute("stroke-dashoffset", (351.86 * (1 - remain/ttl)).toFixed(2));
+  $("#ringTxt").textContent = `${String(Math.floor(remain/60)).padStart(2,"0")}:${String(Math.floor(remain%60)).padStart(2,"0")}`;
+  const ago = elapsed < 90 ? `${Math.floor(elapsed)} s ago` : elapsed < 5400 ? `${Math.floor(elapsed/60)} min ago` : `${(elapsed/3600).toFixed(1)} h ago`;
+  $("#lastTurn").textContent = new Date(TEL.cache.last_turn_epoch*1000).toLocaleTimeString() + " (" + ago + ")";
+  let state, cls, color, adv;
+  if (elapsed < ttl * 0.7) { state = "WARM"; cls = "warm"; color = "#38BDF8"; adv = "Cache is hot. Send your next prompt now: it starts faster and input costs 90% less."; }
+  else if (elapsed < ttl) { state = "TAIL WARNING"; cls = "tail"; color = (Math.floor(Date.now()/600) % 2) ? "#F59E0B" : "#F87171";
+    adv = `Cache expires in ${human(remain)}. Send your next prompt now to reset the clock, or let it expire if you're done with this block.`; }
+  else { state = "COLD / EXPIRED"; cls = "cold"; color = "#DC2626"; adv = "Cache expired. Your next prompt rebuilds the prefix from scratch, so this is a good moment to /clear first if you're switching tasks."; }
+  $("#ringArc").setAttribute("stroke", color); $("#ringSub").textContent = remain > 0 ? "remaining" : "expired";
+  $("#tailState").textContent = state; $("#tailState").className = "state st-" + cls;
+  $("#tailAdvice").textContent = adv; $("#tailAdvice").className = "advice " + cls;
+}
+setInterval(tick, 1000);
+
+/* audit rendering */
+function fixBtn(id, label, deck){ return ACT[id] ? `<button class="btn ${deck || "blue"}" style="padding:5px 10px;font-size:12px" data-run="${id}">${esc(label)}</button>` : ""; }
+function renderAudit(){
+  const a = AUD; if (!a || !a.ok) return;
+  $("#cntSkills").textContent = a.skills.length; $("#cntAgents").textContent = a.agents.length;
+  $("#cntMcp").textContent = a.mcp.servers.length; $("#cntPlug").textContent = a.mcp.plugins.length;
+  const g = a.git;
+  $("#hGit").textContent = g.is_git ? `git ${g.branch} @ ${g.head}${g.dirty_count ? ` · ${g.dirty_count} dirty` : ""}` : "not a git repo";
+  renderRoster(a); renderPrds(a);
+  for (const [k, r] of Object.entries(a.last_results || {})) {
+    const el = document.getElementById("last-" + k); if (!el) continue;
+    el.textContent = `${r.exit === 0 ? "✔" : "✖"} ${r.summary || ""} · ${r.at.slice(5,16)}`; el.className = "last " + (r.exit === 0 ? "ok" : "bad");
+  }
+  $("#tmplMissing").textContent = a.templates_missing.length ? a.templates_missing.length + " file(s)" : "none: all installed";
+  const cm = a.claude_md, se = a.settings, wts = (g.worktrees || []).filter(w => !w.main);
+  const sizes = Object.entries(a.disk.dirs || {}), gb = b => (b/1e9).toFixed(2) + " GB";
+  const big = sizes.reduce((m, [, v]) => Math.max(m, v), 0);
+  const cleanAct = Object.keys(ACT).find(k => k.endsWith("_clean"));
+  const rows = [
+    ["Claude Code logs", TEL && TEL.log_dirs ? pill("ok", "FOUND") : pill("warn", "NONE YET"),
+     TEL && TEL.log_dirs ? `${TEL.alltime.files} transcript file(s) for this project (exact-name match only).` : esc(TEL ? TEL.log_hint : ""), ""],
+    ["CLAUDE.md", !cm.exists ? pill("warn", "MISSING") : cm.approx_tokens > 3000 ? pill("warn", "LARGE") : pill("ok", "OK"),
+     cm.exists ? `${esc(cm.path)}: ${fmt(cm.bytes)} B ≈ ${fmt(cm.approx_tokens)} tokens loaded on <b>every</b> turn. Keep only always-true rules here; move procedures into commands or skills.` : "No CLAUDE.md. Run <code>/init</code> in Claude Code to create one.", ""],
+    [".claude/settings.json deny rules", se.error ? pill("bad", "INVALID") : se.missing.length ? pill("bad", se.exists ? "INCOMPLETE" : "MISSING") : pill("ok", "ENFORCED"),
+     se.error ? esc(se.error) : se.missing.length ? "Missing: " + se.missing.map(x => `<code>${esc(x)}</code>`).join(" ") : se.deny.map(x => `<code>${esc(x)}</code>`).join(" "),
+     se.missing.length || se.error ? fixBtn("deploy_deny", "Deploy rules", "red") : ""],
+    ["Workflow templates", a.templates_missing.length ? pill("info", a.templates_missing.length + " NOT INSTALLED") : pill("ok", "INSTALLED"),
+     a.templates_missing.length ? "Optional. Not in this project: " + a.templates_missing.map(x => `<code>${esc(x)}</code>`).join(" ") : "All agents, commands and the PRD template are present.",
+     a.templates_missing.length ? fixBtn("install_templates", "Install") : ""],
+    ["MCP servers", pill(a.mcp.servers.length > 3 ? "warn" : "info", a.mcp.servers.length + " SERVER(S)"),
+     a.mcp.servers.length ? a.mcp.servers.map(s => `<code>${esc(s.name)}</code> <span class="sub">(${esc(s.scope)})</span>`).join(" · ") : "None configured in .mcp.json or ~/.claude.json.", ""],
+    ["Git", !g.is_git ? pill("info", "NOT A REPO") : g.dirty_count ? pill("warn", g.dirty_count + " DIRTY") : pill("ok", "CLEAN"),
+     g.is_git ? `<code>${esc(g.branch)}</code> @ <code>${esc(g.head)}</code> ${esc(g.subject)}` : "Worktree and PRD-worker features need git.", ""],
+    ["Git worktrees", wts.length ? pill("warn", wts.length + " EXTRA") : pill("ok", "MAIN ONLY"),
+     (g.worktrees || []).map(w => `<code>${esc(w.path)}</code> [${esc(w.branch || "detached")}]`).join("<br>") || "-", wts.length ? fixBtn("prune_worktrees", "Prune merged", "red") : ""],
+    ["Build / dependency folders", !a.disk.measured ? pill("info", "...") : big > 10e9 ? pill("bad", gb(big)) : big > 3e9 ? pill("warn", gb(big)) : pill("ok", sizes.length ? gb(big) : "NONE"),
+     sizes.length ? sizes.map(([k, v]) => `<code>${esc(k)}/</code> ${gb(v)}`).join(" · ") : "No known build folders present.", big > 3e9 && cleanAct ? fixBtn(cleanAct, "Clean", "red") : ""],
+  ];
+  $("#inspect").innerHTML = rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+  $("#skillTbl").innerHTML = a.skills.map(s => `<tr><td class="mono">${esc(s.name)}</td><td>${pill(s.scope.startsWith("project") ? "ok" : "info", s.scope)}</td><td>${esc(s.desc)}<div class="sub mono">${esc(s.where)}</div></td></tr>`).join("") || `<tr><td colspan=3 class="empty">none found</td></tr>`;
+  $("#mcpTbl").innerHTML = (a.mcp.servers.map(s => `<tr><td class="mono">${esc(s.name)}</td><td>${esc(s.scope)}</td><td>${esc(s.transport)}</td></tr>`).join("")
+    + a.mcp.plugins.map(p => `<tr><td class="mono">${esc(p)}</td><td>plugin</td><td>may bundle skills, hooks or MCP</td></tr>`).join("")) || `<tr><td colspan=3 class="empty">none</td></tr>`;
+  $("#mcpNotes").textContent = a.mcp.notes.join(" ");
+}
+const ROLE = {"opus-architect":"Architecture, concurrency, hardest implementation steps", "sonnet-coder":"One PRD, one fresh session: implement, verify, commit, exit",
+              "sonnet-auditor":"Read-only diff review: ≤15 findings + VERDICT", "haiku-scout":"Find files and symbols, condense logs; read-only"};
+function renderRoster(a){
+  const cards = {opus: [], sonnet: [], haiku: []};
+  cards.opus.push(`<div class="agent"><div class="an">main session ${pill("info", "you")}</div><div>Plans, writes PRDs, dispatches, checks verdicts, merges.</div></div>`);
+  for (const x of a.agents) {
+    const t = x.model.includes("haiku") ? "haiku" : x.model.includes("sonnet") ? "sonnet" : "opus";
+    cards[t].push(`<div class="agent"><div class="an">${esc(x.name)} ${pill("ok", "model: " + x.model)} ${pill("info", x.scope)}</div><div class="at">tools: ${esc(x.tools)}</div><div>${esc(ROLE[x.name] || x.desc.slice(0,140))}</div></div>`);
+  }
+  for (const k of ["opus", "sonnet", "haiku"]) if (cards[k].length === (k === "opus" ? 1 : 0)) cards[k].push(`<div class="agent missing"><div>No ${k} agents. Install Workflow Templates to add some.</div></div>`);
+  $("#tierOpus").innerHTML = cards.opus.join(""); $("#tierSonnet").innerHTML = cards.sonnet.join(""); $("#tierHaiku").innerHTML = cards.haiku.join("");
+  $("#rosterStatus").textContent = a.agents.length ? `${a.agents.length} agent(s) found in .claude/agents (project + global).` : "No subagents yet.";
+}
+let SHELL = localStorage.getItem("ccc-shell") || "cmd";
+function setShell(s){ SHELL = s; localStorage.setItem("ccc-shell", s);
+  document.querySelectorAll("[data-shell]").forEach(b => b.style.borderColor = b.dataset.shell === s ? "var(--cyan)" : "");
+  if (AUD) renderPrds(AUD); }
+setShell(SHELL);
+function renderPrds(a){
+  const ps = a.prds || [], sp = (p, kind) => p[`${kind}_${SHELL}`];
+  $("#prds").innerHTML = ps.length ? ps.map((p, i) => {
+    const w = p.worker, live = w.exists || w.has_branch;
+    const wst = !live ? "" : w.dirty > 0 ? pill("warn", `worktree: ${w.dirty} uncommitted`) : w.ahead > 0 ? pill("ok", `worktree: ${w.ahead} commit(s) ready`) : pill("info", "worktree: idle");
+    return `<tr><td><b class="mono">${esc(p.file)}</b><div style="margin:4px 0">${pill(p.status === "READY" ? "ok" : p.status === "DONE" ? "info" : "warn", p.status)} ${p.scope ? pill("info", p.scope) : ""} ${p.committed || !META || !META.is_git ? "" : pill("bad", "uncommitted")}</div>
+        <div class="sub">${p.lines} lines · ≈${fmt(p.approx_tokens)} tokens</div>${wst ? `<div style="margin-top:4px">${wst}</div>` : ""}</td>
+      <td><div>${esc(p.objective)}</div><div class="cmdline" style="margin-top:6px">$ ${esc(p.verify)}</div></td>
+      <td><span id="prs-${i}" hidden>${esc(sp(p, "sonnet"))}</span><span id="prg-${i}" hidden>${esc(sp(p, "gemini"))}</span><span id="prd-${i}" hidden>${esc(p.dispatch)}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn blue" style="padding:5px 10px;font-size:12px" data-copy="prs-${i}" title="${esc(sp(p, "sonnet"))}">Run as Sonnet Worker</button>
+          <button class="btn blue" style="padding:5px 10px;font-size:12px" data-copy="prg-${i}" title="${esc(sp(p, "gemini"))}">Run as Gemini CLI Worker</button>
+          ${w.exists || !META || !META.is_git ? "" : `<button class="btn ghost" data-run="spawn_prd_worktree" data-arg="${esc(p.file)}">Spawn Dedicated Worktree</button>`}
+          <button class="btn ghost" data-copy="prd-${i}">Copy /dispatch-worker</button>
+          ${live ? `<button class="btn red" style="padding:5px 10px;font-size:12px" data-run="merge_worker" data-arg="${esc(p.key)}">Merge &amp; Cleanup</button>` : ""}
+        </div><div class="sub" style="margin-top:4px">${w.exists ? `runs in <code>${esc(w.dir)}</code>` : "runs in the project folder until you spawn its worktree"}</div>
+        <div class="last" id="last-spawn_prd_worktree:${esc(p.file)}"></div><div class="last" id="last-merge_worker:${esc(p.key)}"></div></td></tr>`;
+  }).join("") : `<tr><td colspan=3 class="empty">No specs/prds/PRD_NNN_*.md files yet. Install the templates, then run /draft-prd in Claude Code.</td></tr>`;
+  const ready = ps.filter(p => p.status === "READY").length, unc = ps.filter(p => !p.committed).length;
+  $("#prdNote").innerHTML = `${ps.length} PRD(s) · ${ready} READY` + (unc && META && META.is_git ? ` · <span style="color:var(--rose)">${unc} uncommitted: worktrees won't contain them</span>` : "");
+}
+
+/* waterfall */
+$("#wfLin").onclick = () => { WF_LOG = false; drawWaterfall(); };
+$("#wfLog").onclick = () => { WF_LOG = true; drawWaterfall(); };
+function drawWaterfall(){
+  const svg = $("#wf"); if (!TEL || !TEL.waterfall) { svg.innerHTML = ""; $("#wfInfo").textContent = "No turns yet."; return; }
+  const d = TEL.waterfall, n = d.length; if (!n) return;
+  const W = Math.max(600, n * 10), H = 240, pad = 14, bw = Math.max(3, (W / n) * 0.72);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H + pad}`);
+  const max = Math.max(...d.map(x => x.r + x.w + x.i), 1);
+  const sc = v => WF_LOG ? (v > 0 ? (Math.log10(v + 1) / Math.log10(max + 1)) * H : 0) : (v / max) * H;
+  let out = "";
+  for (let k = 1; k <= 4; k++) { const y = H - (H * k / 4) + pad/2; out += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#16223A"/>`; }
+  d.forEach((x, j) => {
+    const cx = j * (W / n) + (W / n - bw) / 2, hr = sc(x.r), hw = sc(x.w), hi = sc(x.i);
+    const tip = `Turn ${x.n}${x.ts ? " · " + new Date(x.ts*1000).toLocaleTimeString() : ""}\ncache read: ${fmt(x.r)}\ncache write: ${fmt(x.w)}\nuncached input: ${fmt(x.i)}\noutput: ${fmt(x.o)}`;
+    if (WF_LOG) { const w3 = bw / 3;
+      out += `<g><title>${esc(tip)}</title><rect x="${cx}" y="${H-hr+pad/2}" width="${w3}" height="${hr}" fill="#2563EB"/><rect x="${cx+w3}" y="${H-hw+pad/2}" width="${w3}" height="${hw}" fill="#DC2626"/><rect x="${cx+2*w3}" y="${H-hi+pad/2}" width="${w3}" height="${hi}" fill="#F59E0B"/></g>`;
+    } else { let y = H + pad/2;
+      out += `<g><title>${esc(tip)}</title>`; y -= hr; out += `<rect x="${cx}" y="${y}" width="${bw}" height="${hr}" fill="#2563EB"/>`;
+      y -= hw; out += `<rect x="${cx}" y="${y}" width="${bw}" height="${Math.max(hw, x.w > 0 ? 1.5 : 0)}" fill="#DC2626"/>`;
+      y -= hi; out += `<rect x="${cx}" y="${y}" width="${bw}" height="${hi}" fill="#F59E0B"/></g>`; }
+  });
+  out += `<text x="6" y="${pad + 4}" fill="#5D6F8C" font-size="11" font-family="Consolas,monospace">${WF_LOG ? "log scale, " : ""}max ${kfmt(max)} tokens/turn</text>`;
+  svg.innerHTML = out;
+  $("#wfInfo").textContent = `${n} turns · reads ${kfmt(d.reduce((s,x)=>s+x.r,0))} · writes ${kfmt(d.reduce((s,x)=>s+x.w,0))} · hover a bar for exact numbers.`;
+  const ttl = TEL.cache ? TEL.cache.ttl : 300, ev = [];
+  d.forEach((x, j) => {
+    if (x.w < 20000) return;
+    const prev = j > 0 ? d[j-1] : null, gap = prev && x.ts && prev.ts ? x.ts - prev.ts : null;
+    const why = j === 0 ? "first turn: initial cache write" : gap != null && gap > ttl ? `idle ${Math.round(gap/60)} min before it (> TTL): cache had expired`
+      : x.w > 0.5 * (x.r + x.w) ? "large write without idle gap: model switch, /compact, tool or MCP change" : "new content appended (large tool output or file read)";
+    ev.push(`<li><span class="t">Turn ${x.n}${x.ts ? " · " + new Date(x.ts*1000).toLocaleTimeString() : ""}: ${esc(why)}</span><span class="n">${kfmt(x.w)} written</span></li>`);
+  });
+  $("#rebuilds").innerHTML = ev.length ? ev.slice(-15).join("") : `<li class="empty">No large cache writes (≥ 20k tokens) in the turns shown.</li>`;
+}
+
+/* mastery guide */
+const GUIDE = [
+ ["Prompt Caching & Cache Warming",
+  `Every request resends the whole conversation: system prompt, tools, CLAUDE.md and every earlier message. The API caches that shared beginning (the <i>prefix</i>); when the next request starts with the same bytes, those tokens are read from cache instead of being processed again. Your current session hit rate: <span data-k="hit" style="color:var(--cyan)">?</span>.`,
+  `<ul><li>Cache reads cost 10% of the normal input price.</li><li>Replies start sooner because the prefix is already processed.</li><li>Writing to cache costs extra once (1.25× for 5-minute entries, 2× for 1-hour entries) and pays for itself on the first reuse.</li></ul>`,
+  `<ul><li>Open a work block with one prompt that loads what the whole block needs.</li><li>Then send focused follow-ups back to back.</li><li>Don't rewrite earlier context. Only the end of the conversation should change.</li></ul>`],
+ ["The Cache Tail Cliff (your TTL: <span data-k=ttl style='color:var(--cyan)'>?</span>)",
+  `A cached prefix lives for a fixed time after its last use: 5 minutes by default, or 1 hour on the extended cache. Each hit resets the clock. Once it expires, the next prompt rebuilds the cache at full write price.`,
+  `On a 200k-token context, one expiry turns a 0.1× read into a 1.25–2× write of all 200k tokens, 12–20× the cost of that turn, and the reply is slower to start.`,
+  `<ul><li>Batch related prompts while the Tab 1 ring is blue.</li><li>Amber means send now or stop on purpose.</li><li>Before a long break, generate a handoff; come back to <code>/clear</code> and a small fresh prefix.</li></ul>`],
+ ["Silent Cache Breakers",
+  `The cache matches the exact leading bytes of a request. Anything that changes the beginning (tool list, system prompt, model) invalidates everything after it.`,
+  `<ul><li><b>Switching model</b>: each model has its own cache.</li><li><b>Turning MCP servers, plugins or skills on or off</b>: tool definitions sit near the start of the prefix.</li><li><b>Editing CLAUDE.md</b>: once it reloads, the prefix changes.</li><li><b>/compact</b>: rewrites history.</li></ul>`,
+  `Settle the model, MCP servers and skills before the first prompt and leave them alone for the whole block. Change configuration right after a <code>/clear</code>.`],
+ ["/clear vs. /compact vs. Handoff Briefs",
+  `<ul><li><b>/clear</b> empties the conversation.</li><li><b>/compact [focus]</b>: the model summarises the conversation and continues from the summary.</li><li><b>Handoff brief</b>: a summary you control, built from facts (git state, test results, next PRD), that you paste after /clear.</li></ul>`,
+  `As tool output piles up, attention spreads thin: instructions get missed and old dead ends leak into new answers. Your window is <span data-k=win style="color:var(--cyan)">?</span>, but a bigger window still carries the noise.`,
+  `<ul><li>Finished a task? Handoff, then <code>/clear</code>, then paste.</li><li>In the middle of a task with lots of noise? <code>/compact</code> with an explicit focus.</li><li>Never carry a context full of finished work into an unrelated task.</li></ul>`],
+ ["Subagents",
+  `Claude Code can launch subagents: workers with their own fresh context that do a task and return a short report. Several can run in parallel when you request them in one message.`,
+  `<ul><li>Tens of thousands of tokens of logs, search hits or docs stay in a throwaway window; only the summary returns.</li><li>Three independent audits finish in about the time of one.</li><li>Your main thread stays sharp for longer.</li></ul>`,
+  `Use them for anything that is mostly reading or noisy output: searches, log triage, audits, doc lookups. Keep design decisions and final edits in the main thread. Ask for a bounded reply ("at most 15 lines, file:line + evidence").`],
+ ["Skills, Slash Commands & Agents",
+  `A <b>slash command</b> (<code>.claude/commands/name.md</code>) is a saved prompt. A <b>skill</b> (<code>.claude/skills/name/SKILL.md</code>) is a playbook the model can pull in when its description matches. A <b>subagent</b> (<code>.claude/agents/name.md</code>) is a reusable worker with its own model and tool list. Only short descriptions sit in context; the body loads when used.`,
+  `CLAUDE.md loads on every turn, so it should hold only rules that always apply. Occasional procedures belong in commands or skills, so you pay for them only when you use them.`,
+  `The second time you type the same multi-step request, turn it into a command.`],
+ ["MCP Servers (Model Context Protocol)",
+  `MCP servers give the model extra tools (issue trackers, docs, databases, browsers). Each server's tool list (names, descriptions, schemas) is sent with every request.`,
+  `<ul><li>A server with 20 tools can add thousands of tokens to every turn, used or not, unless the client defers schemas until needed.</li><li>Every extra tool is one more choice for the model to weigh.</li><li>Connecting or disconnecting one mid-session breaks the cache.</li></ul>`,
+  `Enable only the MCP servers you actively use. Prefer project scope (<code>.mcp.json</code>) over global. Prefer a CLI the model can call through the shell, which costs nothing until it's used.`],
+ ["Model Routing & Parallel Terminals",
+  `Different models for different jobs: <b>Opus</b> for architecture, concurrency and hard debugging; <b>Sonnet</b> for routine implementation, tests and UI; <b>Haiku</b> for lookups and log summaries. Separate CLI sessions in separate git worktrees can work in parallel.`,
+  `The cost follows the difficulty of the job, and a second, independent model reviewing a diff catches what the author misses.`,
+  `<ul><li>Switch models at a <code>/clear</code> boundary, or give subagents their own model.</li><li>Run parallel sessions in separate worktrees (Tab 1 PRD panel), never in the same checkout.</li></ul>`],
+ ["Why 1-Task-Per-Session Beats Long Chats",
+  `Instead of one long conversation, every unit of work gets a fresh session that reads CLAUDE.md, one PRD and the few files it lists, does one job, and exits, ideally under ~30k tokens of context.`,
+  `<ul><li><b>No context rot</b>: 30k is deep in the sharp zone.</li><li><b>Usage lasts longer</b>: a long chat re-reads its whole history every turn; a 30k worker re-reads 30k.</li><li><b>Failures are cheap</b>: throw the worker away and rerun the same PRD.</li><li><b>Reproducible</b>: the PRD is the whole brief, for any model.</li></ul>`,
+  `One deliverable per session. If you want to say "and also…", that's a new PRD. If a worker starts searching the whole repo, the PRD is too vague: tighten it and rerun.`],
+ ["PRD-Driven Orchestration (Opus Brain → Sonnet / Gemini Hands)",
+  `The strongest model writes the work order once (<code>/draft-prd</code>): single objective, exact files allowed, technical spec, one verification command, done criteria. Cheaper "hands" execute it: a <code>sonnet-coder</code> subagent, a <code>claude --model sonnet</code> window or a <code>gemini -p</code> window. <code>/audit-diff</code> gets a read-only VERDICT before anything merges.`,
+  `<ul><li>Strong-model tokens go into decisions written down once, not into typing.</li><li>The allowed-files list stops workers from wandering, and the auditor blocks anything outside it.</li><li>The verification command defines "done".</li><li>PRDs are files in git: reviewable, diffable and model-agnostic.</li></ul>`,
+  `Read each PRD before dispatching it; approving the PRD is approving the design. Dispatch only <code>Status: READY</code> PRDs. Commit PRDs before spawning worktrees.`],
+ ["Using the PRD Worker Launcher (Tab 1)",
+  `The PRD panel lists every <code>specs/prds/PRD_NNN_*.md</code> with its status, objective, verification command and size. <b>Run as Sonnet / Gemini Worker</b> copies a one-line launch command for CMD, PowerShell or bash. <b>Spawn Dedicated Worktree</b> creates <code>../&lt;repo&gt;-wt-prd-NNN</code> on <code>wt/prd-NNN</code>. <b>Merge &amp; Cleanup</b> merges the finished branch back.`,
+  `Two or three PRDs can be built at the same time in separate terminals, each in its own worktree with its own build directory, so nothing collides. Once a worktree exists, the launch lines <code>cd</code> into it automatically.`,
+  `<ul><li>Spawn the worktree, open a new terminal, paste the launch line, and wait for the 10-line report.</li><li>Audit with <code>/audit-diff</code>, then Merge &amp; Cleanup, then run your tests.</li><li>Gemini CLI may need its own approval flag to edit files without prompting; check <code>gemini --help</code>.</li></ul>`],
+];
+$("#academy").innerHTML = GUIDE.map((g, i) => `<div class="card"><h3><span class="num">${i+1}</span>${g[0]}</h3>
+  <div class="three"><div class="w"><b>WHAT IT IS</b>${g[1]}</div><div class="y"><b>WHY IT MATTERS</b>${g[2]}</div><div class="r"><b>EXACT RULE TO FOLLOW</b>${g[3]}</div></div></div>`).join("");
+
+/* prompt studio */
+const VS = [
+ ["make the API faster, it's way too slow", "No target, no number, no limits. The model may add a cache layer, change the schema, or stop after a micro-tweak it never measured.",
+  `TARGET: src/api/orders.ts (listOrders) + its SQL in src/db/orders.sql
+GOAL: p95 latency of GET /orders from 480 ms to < 150 ms on the seed dataset
+CONSTRAINTS:
+- response shape unchanged; no new dependencies
+- one indexed query, no N+1
+PROOF: npm test -- orders && npm run bench:orders (report p50/p95)`],
+ ["the login is broken, fix it", "The model has to guess which flow, which error and which environment, and may 'fix' it by loosening validation.",
+  `TARGET: src/auth/session.py (refresh_token)
+GOAL: find why test_refresh_after_expiry fails; explain the root cause before changing code
+CONSTRAINTS:
+- no change to token format or expiry policy
+- no disabled checks
+PROOF: pytest tests/auth/test_session.py -q passes`],
+ ["add caching", "'Caching' could mean five things at four layers. The model explores the whole repo to decide, which is expensive.",
+  `TARGET: internal/catalog/service.go (GetProduct)
+GOAL: in-process LRU cache, 10k entries, 60 s TTL, invalidated by UpdateProduct
+CONSTRAINTS:
+- no external cache service; safe under concurrent access
+PROOF: go test ./internal/catalog/... -race`],
+ ["write some tests", "Easy happy-path tests that pass and prove nothing.",
+  `TARGET: src/money.rs (round_half_even)
+GOAL: property tests for the rounding rules over i64 cents, including negative values and ±0.5 boundaries
+CONSTRAINTS:
+- tests only, no production edits
+PROOF: cargo test money -- --nocapture shows 0 failures`],
+ ["build the dashboard page", "An open-ended greenfield request: the model picks its own architecture, libraries and data flow.",
+  `TARGET: src/pages/Dashboard.tsx (new) + src/pages/index.ts route
+GOAL: page with 3 KPI tiles from GET /api/kpis, loading and error states
+CONSTRAINTS:
+- existing component library only; no new dependencies
+- plan first, wait for my OK before writing code
+PROOF: npm run typecheck && npm test -- Dashboard`],
+];
+$("#vsList").innerHTML = VS.map((v, i) => `<div class="vs"><div class="bad">${pill("bad", "VAGUE #" + (i+1))}<pre>"${esc(v[0])}"</pre><div class="why"><b style="color:var(--rose)">Why it fails:</b> ${esc(v[1])}</div></div>
+  <div class="good">${pill("ok", "PRECISE")} <button class="btn ghost" data-copy="vs${i}" style="float:right">Copy</button><pre id="vs${i}">${esc(v[2])}</pre></div></div>`).join("");
+const PF = [["one", "<b>One task.</b> The prompt asks for exactly one outcome."], ["target", "<b>Target named.</b> The file, module or function is spelled out."],
+            ["cons", "<b>Constraints stated.</b> What must not change."], ["proof", "<b>Proof command given.</b> The exact command that shows it's done."]];
+$("#preflight").innerHTML = PF.map(p => `<label class="check"><input type="checkbox" id="pf-${p[0]}"><span>${p[1]}</span></label>`).join("");
+function buildPrompt(){
+  const T = $("#pTarget").value.trim(), G = $("#pGoal").value.trim(), C = $("#pCons").value.trim(), P = $("#pProof").value.trim();
+  const cons = C ? C.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => "- " + x.replace(/^[-*•]\s*/, "")).join("\n") : "- (none stated)";
+  let out = `TARGET: ${T || "(file / module / function)"}\n\nGOAL: ${G || "(one measurable outcome)"}\n\nHARD CONSTRAINTS:\n${cons}\n\nPROOF OF DONE: Run \`${P || "(verification command)"}\` and show me the result. Do not report done unless it passes; if it fails, show the failure exactly.`;
+  if ($("#pPlan").checked) out += `\n\nBefore editing: give me a short plan (files, approach, risks) and wait for my OK.`;
+  $("#pOut").textContent = out;
+  if (T) $("#pf-target").checked = true; if (C) $("#pf-cons").checked = true; if (P) $("#pf-proof").checked = true;
+  updatePF();
+}
+function updatePF(){
+  const n = PF.filter(p => $("#pf-" + p[0]).checked).length, el = $("#pfReady");
+  el.textContent = n === 4 ? "✔ Ready: send it." : `${n} / 4 checks: fill the gaps first.`;
+  el.style.background = n === 4 ? "rgba(37,99,235,.22)" : "rgba(220,38,38,.12)"; el.style.color = n === 4 ? "var(--cyan)" : "var(--rose)";
+}
+["#pTarget","#pGoal","#pCons","#pProof","#pPlan"].forEach(s => $(s).addEventListener("input", buildPrompt));
+document.querySelectorAll("#preflight input").forEach(i => i.addEventListener("change", updatePF));
+$("#pCopy").onclick = () => copy($("#pOut").textContent);
+$("#pClear").onclick = () => { ["#pTarget","#pGoal","#pCons","#pProof"].forEach(s => $(s).value = ""); PF.forEach(p => $("#pf-" + p[0]).checked = false); buildPrompt(); };
+buildPrompt();
+
+/* power prompts */
+const PP = [
+ ["Parallel Subagent Audit (3 agents)", "Makes Claude launch three subagents at once, each auditing one area of the current change, and merge their findings.",
+  "Three deep reviews in about the wall-clock time of one; all the file reading stays in the subagents.", "Before committing a non-trivial change, or when context is amber and you still need a deep review.",
+  `Audit the uncommitted changes (git diff) with three subagents launched in ONE message so they run in parallel. Each reads only what it needs and replies in at most 15 lines: severity, file:line, evidence, suggested fix. No raw logs.
+
+1. CORRECTNESS agent: edge cases, error handling, off-by-one, concurrency, behaviour changes.
+2. SECURITY agent: injection, authz/authn, secrets, unsafe deserialisation, input validation.
+3. RULES & TESTS agent: violations of CLAUDE.md; missing or weak tests for the changed behaviour.
+
+Then merge into one table sorted by severity and tell me which findings you verified yourself. Do not edit files yet.`],
+ ["Cross-Model Red-Team Review (paste into a 2nd AI CLI)", "For Gemini CLI, Codex CLI or another model running in a separate worktree: attack the latest change as a hostile reviewer.",
+  "A different model has different blind spots and catches confident mistakes the author model overlooks.", "After a feature is finished and before you merge.",
+  `You are a hostile senior reviewer. Another AI wrote the most recent commit(s) on this branch. Assume there is at least one real bug.
+
+1. Read CLAUDE.md (project rules), then run: git log --oneline -5 && git diff <base>...HEAD
+2. For each changed function find: behaviour bugs, unhandled edge cases, rule violations, security issues, missing tests.
+3. For every finding give file:line, severity, a concrete failing input or scenario, and the test that would expose it.
+4. Run the project's lint and test commands and report the exact results.
+
+Do not modify files. No praise. If you find nothing, list the 3 riskiest spots and why they hold.`],
+ ["Session Kickoff & Cache Warmer", "The first prompt of a work block: loads the state the block needs into the cached prefix once.",
+  "Follow-ups then read this context at 10% of the price, and the model starts from facts instead of guesses.", "First prompt after starting Claude Code or after /clear (paste a handoff below it if you have one).",
+  `Kickoff. Before any edits:
+1. Run: git log --oneline -8 && git status --short
+2. List specs/prds/ and read only the PRD statuses (first 3 lines of each).
+3. Reply in at most 8 lines: current state, last verified results, the next READY PRD or open task, and which files it touches.
+Then stop and wait for my task. Do not read build output or dependency folders.`],
+ ["Focused /compact", "A /compact that says what to keep and what to drop.",
+  "A bare /compact lets the model decide what matters and often loses exact errors and numbers.", "Amber zone, in the middle of a task you can't easily hand off.",
+  `/compact Keep: the current task and its acceptance test; every file path touched and what changed in each; exact failing test names and error messages; every measured number; decisions made and why; open TODOs. Drop: file contents already applied, passing build and test logs, search results, dead-end exploration.`],
+ ["Starter .mcp.json (with token-footprint warnings)", "A minimal project-scoped MCP config. Secrets come from environment variables, never from the file.",
+  "Project scope keeps tools out of unrelated sessions; ${VAR} expansion keeps tokens out of git.", "Only when you've needed the same integration several times. Prefer a CLI when one exists.",
+  `{
+  "mcpServers": {
+    "example": {
+      "type": "http",
+      "url": "https://example.invalid/mcp",
+      "headers": { "Authorization": "Bearer \${EXAMPLE_TOKEN}" }
+    }
+  }
+}
+
+// - Every server's tool list is sent with EVERY request unless it is deferred.
+// - Adding or removing a server mid-session invalidates the prompt cache.
+// - Keep tokens in your environment, never in this file; use read-only scopes.
+// - Check the server's own documentation for its real URL or command.`],
+];
+$("#powerPrompts").innerHTML = PP.map((p, i) => `<div class="card prompt blue"><h3>${i+1}. ${esc(p[0])}</h3>${wwx(esc(p[1]), esc(p[2]), esc(p[3]))}<pre id="pp${i}">${esc(p[4])}</pre><button class="btn blue" data-copy="pp${i}">Copy</button></div>`).join("");
+async function loadTemplates(){
+  try {
+    const r = await (await fetch("/api/templates")).json();
+    $("#templates").innerHTML = Object.entries(r.templates).map(([path, body], i) => `<div class="card prompt"><h3 class="mono" style="font-size:13px">${esc(path)}</h3><pre id="tp${i}">${esc(body)}</pre>
+      <button class="btn blue" data-copy="tp${i}">Copy</button> <button class="btn ghost" data-run="install_templates">Install all into project</button></div>`).join("");
+  } catch (e) {}
+}
+
+loadMeta().then(() => { loadTel(); loadAudit(); });
+loadTemplates();
+setInterval(loadTel, 4000);
+setInterval(loadAudit, 30000);
+</script>
+</body>
+</html>
