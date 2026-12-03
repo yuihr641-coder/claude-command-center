@@ -77,7 +77,7 @@ Requirements: Python 3.9+ and git. Chrome, Edge or Chromium for the frameless ap
 default browser is used).
 
 ```sh
-git clone https://github.com/<owner>/claude-command-center.git
+git clone https://github.com/yuihr641-coder/claude-command-center.git
 cd /path/to/your/project
 python /path/to/claude-command-center/server.py --open
 ```
